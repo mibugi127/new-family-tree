@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>林氏家族传承志</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { --red: #8B0000; --gold: #C8A97E; --paper: #FDFBF7; }
+        body { background: #EAE0D5; margin: 0; font-family: 'PingFang SC', serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        #loading-screen { color: var(--red); font-size: 18px; font-weight: bold; }
+        .swiper { width: 100%; max-width: 400px; height: 90vh; display: none; }
+        .profile-card { background: var(--paper); border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); height: 100%; overflow: hidden; position: relative; border: 1px solid rgba(200, 169, 126, 0.4); display: flex; flex-direction: column; }
+        .content { padding: 30px 20px; flex: 1; display: flex; flex-direction: column; position: relative; z-index: 1; }
+        .photo-frame { width: 140px; height: 140px; margin: 0 auto 15px; padding: 5px; border: 2px solid var(--gold); border-radius: 50%; background: #fff; }
+        .photo-frame img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+        .name { font-family: 'Noto Serif SC', serif; font-size: 38px; color: var(--red); text-align: center; letter-spacing: 6px; margin: 5px 0; }
+        .info-panel { background: rgba(139,0,0,0.04); border-radius: 12px; padding: 15px; border-left: 5px solid var(--red); margin-top: 20px; }
+        .info-panel p { margin: 10px 0; font-size: 15px; color: #333; line-height: 1.6; }
+        .hint { margin-top: auto; text-align: center; font-size: 13px; color: var(--gold); padding-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="loading-screen">正在开启家族卷轴...</div>
+
+<div class="swiper mySwiper" id="main-app">
+    <div class="swiper-wrapper">
+        <div class="swiper-slide">
+            <div class="profile-card">
+                <div class="content">
+                    <div class="photo-frame"><img id="ui-photo" src="https://via.placeholder.com/150"></div>
+                    <h1 class="name" id="ui-name">加载中</h1>
+                    <div class="info-panel">
+                        <p><b>出生日期：</b><span id="ui-birth"></span></p>
+                        <p><b>家族住址：</b><span id="ui-addr"></span></p>
+                        <p><b>联系方式：</b><span id="ui-phone"></span></p>
+                    </div>
+                    <div class="hint">左滑翻阅生平事迹 ➔</div>
+                </div>
+            </div>
+        </div>
+        <div class="swiper-slide">
+            <div class="profile-card">
+                <div class="content">
+                    <h2 style="color:var(--red); border-bottom:1px solid var(--gold); padding-bottom:10px;">📜 生平事迹</h2>
+                    <div id="ui-bio" style="font-size: 16px; line-height: 2; color:#444; overflow-y: auto; text-indent: 2em; padding-top:15px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. 核心配置：请务必确保 URL 末尾没有多余的冒号或斜杠
+    const SB_URL = 'https://lmaxmseuuscjhnmcbdgq.supabase.co';
+    // ⚠️ 请在这里粘贴你从 Supabase 后台复制的那个超长 Anon Key
+    const SB_KEY = 'sb_publishable_SLrEiNjvlJEfNNt-DrZ6NQ_XfYwfdqL'; 
+
+    // 💡 关键修正：使用 mySupabase 避免与库自带的 supabase 变量冲突
+    let mySupabase;
+
+    async function loadData() {
+        // A. 检查库是否正确加载
+        if (typeof supabase === 'undefined') {
+            console.error("Supabase 库未成功加载，请检查网络或 CDN 链接");
+            document.getElementById('loading-screen').innerText = "加载失败：库未就绪";
+            return;
+        }
+
+        // B. 初始化客户端（注意这里前面不加 const 或 let）
+        mySupabase = supabase.createClient(SB_URL, SB_KEY);
+
+        // C. 获取当前页面的 ID（默认为 1）
+        const mid = new URLSearchParams(window.location.search).get('id') || 1;
+
+        // D. 读取数据库（直接对应你截图中的中文列名）
+        const { data, error } = await mySupabase
+            .from('family_members')
+            .select('*')
+            .eq('id', mid)
+            .single();
+
+        if (error) {
+            console.error("数据库读取错误:", error.message);
+            document.getElementById('loading-screen').innerText = "读取失败：" + error.message;
+            return;
+        }
+
+        if (data) {
+            // E. 填充数据（匹配截图中的：姓名、出生日期、住址、电话号码、生平事迹）
+            document.getElementById('ui-name').innerText = data['姓名'] || '未填';
+            document.getElementById('ui-birth').innerText = data['出生日期'] || '未填';
+            document.getElementById('ui-addr').innerText = data['住址'] || '未填';
+            document.getElementById('ui-phone').innerText = data['电话号码'] || '未填';
+            document.getElementById('ui-bio').innerText = data['生平事迹'] || '暂无详细记载';
+            
+            // F. 界面切换
+            document.getElementById('loading-screen').style.display = 'none';
+            document.getElementById('main-app').style.display = 'block';
+            
+            // G. 初始化翻页组件
+            new Swiper(".mySwiper", { 
+                effect: "slide",
+                grabCursor: true 
+            });
+        }
+    }
+
+    // 页面加载完成后启动程序
+    window.onload = loadData;
+</script>
+</body>
+</html>
